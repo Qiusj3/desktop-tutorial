@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 深松绿底 -->
+  <rect width="512" height="512" rx="118" fill="#123B2C"/>
+
+  <!-- 叶片 -->
+  <path d="M 318 268 C 250 262 170 214 132 118 C 232 122 320 178 344 258 Z"
+        fill="#EFE6D2"/>
+  <path d="M 300 250 C 250 212 200 172 152 138"
+        stroke="#123B2C" stroke-width="9" fill="none" stroke-linecap="round"/>
+
+  <!-- 果 -->
+  <circle cx="342" cy="336" r="120" fill="#E0A458"/>
+
+  <!-- 果蒂 -->
+  <path d="M 336 220 L 350 168" stroke="#EFE6D2" stroke-width="16"
+        stroke-linecap="round"/>
+</svg>

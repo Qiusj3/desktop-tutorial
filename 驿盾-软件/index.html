@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驿盾 · 乡村仓储风险防治一张图</title>
+<meta name="description" content="驿盾：面向乡村小微仓储的离线边缘判定与产后减损管理平台。">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="shortcut icon" href="assets/favicon.ico">
+<meta name="theme-color" content="#03162f">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#overview">
+      <img class="seal" src="assets/icon.svg" width="30" height="30" alt="">
+      <span class="brand-text">
+        <span class="brand-cn">驿盾</span>
+        <span class="brand-en">YIDUN · EDGE AI</span>
+      </span>
+    </a>
+
+    <div class="app-title-wrap">
+      <span class="title-wing left"></span>
+      <h1 class="app-title">乡村仓储风险防治一张图</h1>
+      <span class="title-wing right"></span>
+    </div>
+
+    <div class="topmeta">
+      <span class="mode" id="modeTag"><i></i>演示数据</span>
+      <span class="online" id="onlineTag">—</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <a href="#overview" data-page="overview"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4"/></svg>综合态势</a>
+    <a href="#nodes" data-page="nodes"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-4 8 4v11M4 20h16M9 20v-6h6v6"/></svg>仓储节点</a>
+    <a href="#alarms" data-page="alarms"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16H6l2-3V9a4 4 0 018 0v4l2 3zM10 19a2 2 0 004 0"/></svg>告警台账</a>
+    <a href="#compare" data-page="compare"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>对照分析</a>
+    <a href="#weekly" data-page="weekly"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>周报</a>
+    <a href="#settings" data-page="settings"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 17h14M9 4v6M15 14v6"/></svg>参数配置</a>
+    <a href="#about" data-page="about"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>说明</a>
+  </nav>
+</header>
+
+<main class="page" id="view"></main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="fieldModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="fieldTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="t" id="fieldTitle">现场确认</span>
+      <button class="modal-x" id="fieldClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>确认人</label>
+        <div class="line"><input type="text" id="fieldBy" placeholder="村管员" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label>现场结果</label>
+        <div class="line">
+          <select id="fieldResult">
+            <option value="confirm">确认异常</option>
+            <option value="false">误报</option>
+            <option value="handled">已处置（通风 / 除湿 / 翻倒）</option>
+            <option value="patrol">仅巡查</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>备注</label>
+        <div class="line"><input type="text" id="fieldNote" placeholder="例如：堆垛下层发热，有霉味" autocomplete="off"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="fieldLabel" checked>
+        同时按现场结果更新该仓未闭环事件的标签</label>
+      <div class="note" id="fieldHint">加载中…</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="fieldCancel">取消</button>
+      <button class="btn primary" id="fieldSave">保存确认</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/chart.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

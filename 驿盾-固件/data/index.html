@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>驿盾 · 节点本地页面</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#0B0F12">
+<!--
+  节点/网关内置页面，手机连热点后访问 http://192.168.4.1。
+  与上位机同一套农产品色系：米纸底、菜叶绿/番茄红/胡萝卜橙、DIN 数字。零外部依赖。
+-->
+<style>
+:root{
+  --bg:#F6F1E6; --bg-2:#FFFDF8; --panel:#FFFDF8; --panel-2:#FBF6EA;
+  --line:#E5DCCA; --line-2:#EFE8DA;
+  --ink:#2C362F; --ink-2:#5F6C62; --ink-3:#97A097;
+  --moss:#4E8F5F; --amber:#E0933C; --vermilion:#D6553E; --slate:#5B93B8; --violet:#7C5FA8;
+  --sans:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Segoe UI",sans-serif;
+  --num:"Bahnschrift","DIN Alternate","Segoe UI",sans-serif;
+  --mono:"Consolas","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--sans)}
+body{padding:0 0 40px}
+
+.bar{height:48px;display:flex;align-items:center;gap:9px;padding:0 14px;
+  background:var(--bg-2);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:9}
+.bar .seal{width:22px;height:22px;display:block;flex:0 0 22px;border-radius:5px}
+.bar .nm{font-size:16px;font-weight:600;letter-spacing:.12em}
+.bar .id{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);margin-left:2px}
+.bar .sp{flex:1}
+.bar .ck{font-family:var(--mono);font-size:10px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+.wrap{padding:16px 14px 0;max-width:560px;margin:0 auto}
+
+.state{border-left:3px solid var(--moss);padding:2px 0 10px 12px;margin-bottom:14px}
+.state.critical{border-left-color:var(--amber)}
+.state.alert{border-left-color:var(--vermilion)}
+.state.calibrating{border-left-color:var(--slate)}
+.state.fault{border-left-color:var(--violet)}
+.state .t{font-size:26px;font-weight:600;letter-spacing:.03em;line-height:1.2}
+.state .d{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.state .a{font-size:12.5px;color:var(--ink-2);margin-top:9px;padding-top:9px;
+  border-top:1px solid var(--line-2);line-height:1.6}
+
+.stale{display:none;background:#F7EFD4;border:1px solid #E4D3A8;color:#7A5A16;
+  font-size:12px;padding:8px 10px;margin-bottom:12px;border-radius:8px}
+.stale.on{display:block}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;
+  background:var(--line-2);border:1px solid var(--line);border-radius:4px;
+  margin-bottom:14px;overflow:hidden}
+.cell{background:var(--panel);padding:12px 12px 10px;min-width:0}
+.cell .k{font-size:9.5px;letter-spacing:.14em;color:var(--ink-3)}
+.cell .v{font-family:var(--num);font-size:27px;font-weight:600;line-height:1.15;
+  margin-top:3px;font-variant-numeric:tabular-nums}
+.cell .v small{font-size:10px;color:var(--ink-3);margin-left:2px;font-family:var(--sans);font-weight:400}
+.cell .n{font-size:10px;color:var(--ink-3);margin-top:2px;min-height:14px}
+.cell.bad .v{color:var(--vermilion)}
+.cell.warn .v{color:var(--amber)}
+
+.sec{display:flex;align-items:baseline;gap:9px;margin:22px 0 10px}
+.sec .idx{font-family:var(--mono);font-size:9.5px;color:var(--moss)}
+.sec h2{font-size:12.5px;font-weight:600;margin:0;letter-spacing:.05em;color:var(--ink)}
+.sec .r{flex:1;height:1px;background:var(--line);margin:0 4px}
+.sec .m{font-family:var(--mono);font-size:9.5px;color:var(--ink-3)}
+
+canvas{width:100%;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--ink-2);padding-top:8px}
+.legend i{display:inline-block;width:13px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{height:40px;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  font-size:12.5px;letter-spacing:.03em;color:var(--ink);cursor:pointer}
+button:active{background:var(--panel-2)}
+button.ghost{border-color:var(--line);color:var(--ink-2)}
+
+.relaybox{border:1px solid var(--line);border-radius:4px;background:var(--panel);
+  padding:12px 12px 10px}
+.relaybox .v{font-family:var(--num);font-size:22px;font-weight:600;line-height:1.2}
+.relaybox .n{font-size:10.5px;color:var(--ink-3);margin-top:3px}
+
+table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;font-size:9.5px;letter-spacing:.1em;color:var(--ink-3);
+  padding:0 7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 7px;border-bottom:1px solid var(--line-2);white-space:nowrap;color:#D7E0E5}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:var(--mono)}
+td.m{color:var(--ink-3)}
+
+.mark{display:inline-flex;align-items:center;gap:6px;font-size:11px}
+.mark i{width:6px;height:6px;border-radius:50%;display:inline-block;background:var(--moss)}
+.mark.critical{color:var(--amber)} .mark.critical i{background:var(--amber)}
+.mark.alert{color:var(--vermilion)} .mark.alert i{background:var(--vermilion)}
+.mark.calibrating{color:var(--slate)} .mark.calibrating i{background:var(--slate)}
+.mark.fault{color:var(--violet)} .mark.fault i{background:var(--violet)}
+
+.note{font-size:11px;color:var(--ink-2);line-height:1.8;
+  border-left:2px solid var(--line);padding:1px 0 1px 11px;margin-top:12px}
+
+.foot{margin-top:30px;padding-top:10px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:9.5px;color:var(--ink-3);letter-spacing:.04em;
+  display:flex;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <img class="seal" src="icon.svg" width="22" height="22" alt="">
+  <span class="nm">驿盾</span>
+  <span class="id" id="nodeLine">节点 --</span>
+  <span class="sp"></span>
+  <span class="ck" id="clock">--:--:--</span>
+</div>
+
+<div class="wrap">
+
+  <div class="stale" id="stale"></div>
+
+  <div class="state" id="stateBox">
+    <div class="t" id="stateText">连接中</div>
+    <div class="d" id="stateDesc">正在读取节点状态</div>
+    <div class="a" id="stateAct" style="display:none"></div>
+  </div>
+
+  <div class="grid">
+    <div class="cell"><div class="k">温度</div>
+      <div class="v"><span id="vT">--</span><small>℃</small></div>
+      <div class="n" id="nT"></div></div>
+    <div class="cell"><div class="k">相对湿度</div>
+      <div class="v"><span id="vRH">--</span><small>%</small></div>
+      <div class="n" id="nRH"></div></div>
+    <div class="cell"><div class="k">风险分</div>
+      <div class="v" id="vScore">--</div>
+      <div class="n">阈值 0.65 / 0.85</div></div>
+    <div class="cell" id="batCell"><div class="k">电池</div>
+      <div class="v"><span id="vBat">--</span><small>V</small></div>
+      <div class="n" id="nBat"></div></div>
+    <div class="cell"><div class="k">tVOC 补偿后</div>
+      <div class="v"><span id="vVOC">--</span><small>ppb</small></div>
+      <div class="n" id="nVOC"></div></div>
+    <div class="cell"><div class="k">tVOC 未补偿</div>
+      <div class="v"><span id="vVOCRaw">--</span><small>ppb</small></div>
+      <div class="n">差值即湿度伪影</div></div>
+    <div class="cell"><div class="k">仓门</div>
+      <div class="v" id="vDoor">--</div>
+      <div class="n" id="nDoor"></div></div>
+    <div class="cell"><div class="k">风机电流</div>
+      <div class="v"><span id="vFanA">--</span><small>A</small></div>
+      <div class="n" id="nFanA"></div></div>
+  </div>
+
+  <div class="sec"><span class="idx">01</span><h2>粮堆温度</h2><span class="r"></span><span class="m">浅 / 中 / 深 · DS18B20</span></div>
+  <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="cell"><div class="k">浅层</div>
+      <div class="v"><span id="vG1">--</span><small>℃</small></div>
+      <div class="n" id="nG1"></div></div>
+    <div class="cell"><div class="k">中层</div>
+      <div class="v"><span id="vG2">--</span><small>℃</small></div>
+      <div class="n" id="nG2"></div></div>
+    <div class="cell"><div class="k">深层</div>
+      <div class="v"><span id="vG3">--</span><small>℃</small></div>
+      <div class="n" id="nG3"></div></div>
+  </div>
+
+  <div class="sec"><span class="idx">02</span><h2>执行器</h2><span class="r"></span><span class="m" id="mRelay"></span></div>
+  <div class="relaybox">
+    <div class="v" id="vRelay">--</div>
+    <div class="n" id="nRelay"></div>
+  </div>
+
+  <div class="sec"><span class="idx">03</span><h2>近 4 小时</h2><span class="r"></span><span class="m">每分钟一格</span></div>
+  <canvas id="chart" style="height:178px"></canvas>
+  <div class="legend">
+    <span><i style="border-color:#4E8F5F"></i>tVOC 补偿后</span>
+    <span><i style="border-color:#E0933C;border-top-style:dashed"></i>未补偿</span>
+    <span><i style="border-color:#D6553E;border-top-style:dashed"></i>风险分</span>
+  </div>
+
+  <div class="sec"><span class="idx">04</span><h2>操作</h2></div>
+  <div class="btns">
+    <button id="bFan">风扇</button>
+    <button id="bDehum">除湿</button>
+    <button id="bCalib" class="ghost">重新标定基线</button>
+    <button id="bMute" class="ghost">静音蜂鸣</button>
+  </div>
+  <div class="note">手动操作 2 分钟后自动交回自动策略。重新标定会丢弃当前基线，需要约 2 小时重新学习本房本底值，期间判据不生效。</div>
+
+  <div class="sec"><span class="idx">05</span><h2>本地记录</h2><span class="r"></span><span class="m">存于设备 Flash</span></div>
+  <table>
+    <thead><tr>
+      <th>时间(s)</th><th>状态</th><th>风险分</th><th>温度</th><th>湿度</th><th>tVOC</th>
+    </tr></thead>
+    <tbody id="logBody"><tr><td colspan="6" class="m">读取中</td></tr></tbody>
+  </table>
+
+  <div class="foot">
+    <span>驿盾 v1.1</span>
+    <span>节点本地页面</span>
+    <span>离线 · 不经过外网</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LEVEL = {
+    normal:     ["正常", "环境处于安全区间"],
+    critical:   ["临界", "已检出偏离，开始间歇通风"],
+    alert:      ["腐败早期", "持续通风除湿并本地告警"],
+    calibrating:["基线标定中", "正在学习本房本底值，判据尚未生效"],
+    fault:      ["传感器故障", "读数不可信，已退出自动判定"]
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var last = null, hist = [];
+
+  function num(v, d) { return (v === null || v === undefined || isNaN(v)) ? "--" : Number(v).toFixed(d); }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function dewPoint(t, rh) {
+    var a = 17.62, b = 243.12;
+    var r = Math.max(1, Math.min(100, rh));
+    var g = Math.log(r / 100) + (a * t) / (b + t);
+    return (b * g) / (a - g);
+  }
+
+  function pollStatus() {
+    fetch("/api/status", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (s) { last = s; render(s); })
+      .catch(function () {
+        $("stateBox").className = "state alert";
+        $("stateText").textContent = "连接中断";
+        $("stateDesc").textContent = "请确认仍连接在节点热点上";
+        $("stateAct").style.display = "none";
+      });
+  }
+
+  function render(s) {
+    var st = s.state || "normal";
+    var L = LEVEL[st] || LEVEL.normal;
+
+    $("stateBox").className = "state " + st;
+    $("stateText").textContent = L[0];
+    $("stateDesc").textContent = L[1];
+
+    var act = "";
+    if (st === "critical") act = "节点已自主启动间歇通风：开 5 分钟 / 停 5 分钟";
+    else if (st === "alert") act = "节点已自主持续通风 + 除湿，并触发本地声光告警";
+    else if (st === "normal") act = "当前无需干预";
+    else if (st === "calibrating") act = "标定完成前不会误动作";
+    else if (st === "fault") act = "已停止自动执行，避免基于脏数据动作";
+    if (s.interlock) act += "；执行器联锁已动作（限时保护）";
+    if (s.ineffective) act += "；干预 2 小时无改善，建议人工开仓检查";
+    if (s.fanNoCurrent) act += "；风机电流反馈异常：已命令开但没有有效电流";
+    if (s.doorDisturbed) act += "；仓门扰动窗口内，风险判定暂缓";
+
+    if (act) {
+      $("stateAct").style.display = "block";
+      $("stateAct").textContent = act;
+    } else {
+      $("stateAct").style.display = "none";
+    }
+
+    $("nodeLine").textContent = "节点 #" + s.nodeId + "  序号 " + s.seq;
+
+    $("vT").textContent = num(s.t, 1);
+    $("vRH").textContent = num(s.rh, 0);
+    $("vVOC").textContent = num(s.tvoc, 0);
+    $("vVOCRaw").textContent = num(s.tvocRaw, 0);
+    $("vScore").textContent = num(s.score, 3);
+    $("vBat").textContent = (Number(s.bat || 0) / 1000).toFixed(2);
+    $("nBat").textContent = (s.batPct || 0) + "%" + (s.batPct < 20 ? "，偏低" : "");
+
+    $("nT").textContent = s.t >= 30 ? "偏高" : (s.t <= 5 ? "偏低" : "");
+    $("nRH").textContent = s.rh >= 75 ? "霉变危险区" : (s.rh >= 65 ? "需关注" : "");
+    $("nRH").style.color = s.rh >= 75 ? "var(--amber)" : "";
+    $("nVOC").textContent = s.baselineOk
+      ? "基线 " + Math.round(s.baseline) + " ×" + (s.baseline > 0 ? (s.tvoc / s.baseline).toFixed(2) : "--")
+      : "基线未建立";
+
+    $("vScore").style.color =
+      st === "alert" ? "var(--vermilion)" : st === "critical" ? "var(--amber)" : "";
+    $("batCell").className = "cell" + (s.batPct < 20 ? " bad" : "");
+
+    $("vDoor").textContent = s.doorOpen ? "开" : "关";
+    $("vDoor").style.color = s.doorOpen ? "var(--amber)" : "";
+    $("nDoor").textContent = s.doorDisturbed
+      ? "扰动窗口，判定暂缓" : (s.doorOpen ? "仓门已打开" : "仓门关闭");
+
+    if (!s.fanSenseOk) {
+      $("vFanA").textContent = "--";
+      $("nFanA").textContent = "未装电流计";
+      $("nFanA").style.color = "";
+    } else if (!s.fanValid) {
+      $("vFanA").textContent = "--";
+      $("nFanA").textContent = "读数无效";
+      $("nFanA").style.color = "var(--amber)";
+    } else {
+      $("vFanA").textContent = num(s.fanMa / 1000, 2);
+      $("nFanA").textContent = s.fanNoCurrent
+        ? "有指令无电流" : (s.fan ? "运行中" : "风机停止");
+      $("nFanA").style.color = s.fanNoCurrent ? "var(--vermilion)" : "";
+    }
+
+    var grainVals = [s.grainT1, s.grainT2, s.grainT3];
+    for (var gi = 0; gi < 3; gi++) {
+      var gOk = (Number(s.grainMask || 0) & (1 << gi)) !== 0;
+      $("vG" + (gi + 1)).textContent = gOk ? num(grainVals[gi], 1) : "--";
+      $("nG" + (gi + 1)).textContent = gOk ? "" : "未接/读取失败";
+    }
+
+    var fan = s.fan ? "通风" : "", deh = s.dehum ? "除湿" : "";
+    $("vRelay").textContent = (fan + " " + deh).trim() || "全关";
+    $("mRelay").textContent = "继电器 0x" + Number(s.relay || 0).toString(16).padStart(2, "0");
+    $("nRelay").textContent = "露点差 " + (s.t - dewPoint(s.t, s.rh)).toFixed(1) + " ℃　·　"
+      + (s.fan ? "风机运行中" : "风机停止") + "　·　" + (s.dehum ? "除湿运行中" : "除湿停止");
+
+    $("bFan").textContent = s.fan ? "停止风扇" : "风扇";
+    $("bDehum").textContent = s.dehum ? "停止除湿" : "除湿";
+    $("bMute").textContent = s.muted ? "已静音" : "静音蜂鸣";
+
+    var stale = (s.lastAgeS > 180);
+    $("stale").className = "stale" + (stale ? " on" : "");
+    if (stale) {
+      $("stale").textContent = "数据已超过 3 个周期未更新（" + s.lastAgeS + " 秒）。" +
+        "节点可能离线，但本地判定与通风仍在独立运行。";
+    }
+  }
+
+  // ---------------- 曲线 ----------------
+  function pollHistory() {
+    fetch("/api/history?n=240", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { hist = d; draw(); })
+      .catch(function () {});
+  }
+
+  function draw() {
+    var c = $("chart");
+    var dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth || 300, h = 178;
+    c.width = w * dpr; c.height = h * dpr;
+    var g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    var pad = { l: 40, r: 32, t: 10, b: 18 };
+    var iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var font = '9.5px Consolas, monospace';
+
+    if (!hist || hist.length < 2) {
+      g.fillStyle = "#97A097"; g.font = font;
+      g.fillText("等待节点上报", pad.l + 6, pad.t + ih / 2);
+      return;
+    }
+
+    var pt = hist;
+    if (pt.length > 240) {
+      var step = Math.ceil(pt.length / 240);
+      pt = pt.filter(function (_, i) { return i % step === 0; });
+    }
+
+    var vmax = 200;
+    for (var i = 0; i < pt.length; i++) {
+      vmax = Math.max(vmax, pt[i].tvoc || 0, pt[i].tvocRaw || 0);
+    }
+    vmax = Math.ceil(vmax * 1.15 / 50) * 50;
+
+    var X = function (i) { return pad.l + iw * i / (pt.length - 1); };
+    var YV = function (v) { return pad.t + ih * (1 - Math.min(v, vmax) / vmax); };
+    var YS = function (v) { return pad.t + ih * (1 - Math.min(Math.max(v, 0), 1)); };
+
+    g.font = font;
+    for (var k = 0; k <= 4; k++) {
+      var y = pad.t + ih * k / 4;
+      g.strokeStyle = "#EBE4D4";
+      g.beginPath(); g.moveTo(pad.l, Math.round(y) + .5); g.lineTo(pad.l + iw, Math.round(y) + .5); g.stroke();
+      g.fillStyle = "#97A097"; g.textAlign = "right";
+      g.fillText((vmax * (1 - k / 4)).toFixed(0), pad.l - 6, y + 3);
+      g.textAlign = "left";
+      g.fillText((1 - k / 4).toFixed(1), pad.l + iw + 6, y + 3);
+    }
+
+    function line(arr, yfn, color, width, dash) {
+      g.beginPath();
+      g.strokeStyle = color; g.lineWidth = width || 1.5;
+      g.setLineDash(dash || []);
+      for (var j = 0; j < pt.length; j++) {
+        var yy = yfn(arr[j]);
+        if (j === 0) g.moveTo(X(j), yy); else g.lineTo(X(j), yy);
+      }
+      g.stroke(); g.setLineDash([]);
+    }
+
+    var raw = pt.map(function (p) { return p.tvocRaw || 0; });
+    var comp = pt.map(function (p) { return p.tvoc || 0; });
+    var score = pt.map(function (p) { return p.score || 0; });
+    line(raw, YV, "#E0933C", 1.1, [5, 4]);
+    line(comp, YV, "#4E8F5F", 1.7);
+    line(score, YS, "#D6553E", 1.2, [3, 3]);
+
+    g.strokeStyle = "#DDD3BF";
+    g.strokeRect(pad.l + .5, pad.t + .5, iw - 1, ih - 1);
+
+    g.fillStyle = "#97A097"; g.textAlign = "center";
+    g.font = '9px "Microsoft YaHei", sans-serif';
+    var first = pt[0], lastP = pt[pt.length - 1];
+    g.fillText("-" + Math.round((lastP.ms - first.ms) / 60000) + " 分钟", pad.l + 30, h - 4);
+    g.fillText("现在", pad.l + iw - 16, h - 4);
+  }
+
+  // ---------------- 日志 ----------------
+  function pollLogs() {
+    fetch("/api/logs?n=60", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (logs) {
+        var tb = $("logBody");
+        if (!Array.isArray(logs) || !logs.length) {
+          tb.innerHTML = '<tr><td colspan="6" class="m">暂无记录</td></tr>';
+          return;
+        }
+        var names = ["normal", "critical", "alert", "calibrating", "fault"];
+        var zh = ["正常", "临界", "腐败早期", "标定中", "故障"];
+        var rows = logs.slice(-60).reverse().map(function (l) {
+          var idx = (l.st >= 0 && l.st < 5) ? l.st : 0;
+          return "<tr>"
+            + '<td class="mono m">' + l.ts + "</td>"
+            + '<td><span class="mark ' + names[idx] + '"><i></i>' + zh[idx] + "</span></td>"
+            + '<td class="mono">' + (l.sc || 0).toFixed(2) + "</td>"
+            + '<td class="mono">' + (l.tc || 0).toFixed(1) + "</td>"
+            + '<td class="mono">' + (l.rh || 0).toFixed(0) + "</td>"
+            + '<td class="mono">' + Math.round(l.tvoc || 0) + "</td>"
+            + "</tr>";
+        }).join("");
+        tb.innerHTML = rows;
+      })
+      .catch(function () {});
+  }
+
+  // ---------------- 操作 ----------------
+  function act(url) {
+    fetch(url, { method: "POST" }).then(function () {
+      setTimeout(pollStatus, 250);
+    }).catch(function () {});
+  }
+
+  $("bFan").onclick = function () {
+    act("/api/relay?mask=" + (last && last.fan ? 0 : 1) + "&hold=120000");
+  };
+  $("bDehum").onclick = function () {
+    act("/api/relay?mask=" + (last && last.dehum ? 0 : 2) + "&hold=120000");
+  };
+  $("bCalib").onclick = function () {
+    if (confirm("重新标定会丢弃当前基线，需要约 2 小时重新学习。继续？")) act("/api/calib");
+  };
+  $("bMute").onclick = function () {
+    act("/api/mute?on=" + (last && last.muted ? 0 : 1));
+  };
+
+  // ---------------- 启动 ----------------
+  pollStatus(); pollHistory(); pollLogs();
+  setInterval(pollStatus, 3000);
+  setInterval(pollHistory, 15000);
+  setInterval(pollLogs, 30000);
+  setInterval(function () {
+    var d = new Date();
+    $("clock").textContent = pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }, 1000);
+  window.addEventListener("resize", draw);
+})();
+</script>
+</body>
+</html>
